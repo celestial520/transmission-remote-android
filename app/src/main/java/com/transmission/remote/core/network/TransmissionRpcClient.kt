@@ -9,6 +9,7 @@ import com.transmission.remote.core.model.TorrentFileItem
 import com.transmission.remote.core.model.TorrentPeerItem
 import com.transmission.remote.core.model.TorrentStatus
 import com.transmission.remote.core.model.TorrentTrackerItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -48,17 +49,22 @@ class TransmissionRpcClient(
         ignoreUnknownKeys = true
         isLenient = true
         encodeDefaults = true
+        coerceInputValues = true
     }
 
     private val sessionIdCache = ConcurrentHashMap<String, String>()
+    @Volatile
+    private var unsafeClientCreated = false
 
     private val baseClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .writeTimeout(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
 
     private val unsafeClient: OkHttpClient by lazy {
+        unsafeClientCreated = true
         val trustAllCerts = arrayOf<TrustManager>(
             object : X509TrustManager {
                 override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
@@ -73,6 +79,13 @@ class TransmissionRpcClient(
             .sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
             .hostnameVerifier { _, _ -> true }
             .build()
+    }
+
+    fun evictIdleConnections() {
+        baseClient.connectionPool.evictAll()
+        if (unsafeClientCreated) {
+            unsafeClient.connectionPool.evictAll()
+        }
     }
 
     private fun clientFor(server: ServerConfig): OkHttpClient =
@@ -90,8 +103,9 @@ class TransmissionRpcClient(
 
         var lastError: Exception? = null
         val startTime = System.currentTimeMillis()
+        val maxAttempts = 3
 
-        repeat(2) { attempt ->
+        repeat(maxAttempts) { attempt ->
             val requestBuilder = Request.Builder()
                 .url(url)
                 .post(payload.toRequestBody(mediaType))
@@ -146,11 +160,15 @@ class TransmissionRpcClient(
                     }
                     return@withContext rpcResp.arguments
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: TransmissionRpcException) {
                 throw e
             } catch (e: Exception) {
                 lastError = e
-                if (attempt == 1) {
+                // Evict stale pooled socket (common when app returns from background or network switches)
+                client.connectionPool.evictAll()
+                if (attempt == maxAttempts - 1) {
                     logger.log(
                         LogLevel.ERROR,
                         "RPC",

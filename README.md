@@ -39,6 +39,7 @@
 
 完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面：
 
+- **v1.0.3**：修复登录/连接后切出后台再切回报错、协程取消误报、JSON `null` 字段容错及重连握手机制。
 - **v1.0.2**：更换为 W01 纯白极简红灰 TR 自适应矢量图标；构建工作流支持固定签名密钥 Secrets，正式包更名为 `Transmission-release.apk`。
 - **v1.0.1**：应用名称简改为 `Transmission`；初版 One UI 风格图标改版并支持单色主题层。
 - **v1.0.0**：首次开源发布，包含 10 种排序、标签查看、默认保存目录选择、限速设置、运行日志、自动/白天/夜间模式与 Material You 动态配色。

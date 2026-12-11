@@ -19,6 +19,7 @@ import com.transmission.remote.core.model.Torrent
 import com.transmission.remote.core.model.TorrentFilter
 import com.transmission.remote.worker.NotificationHelper
 import com.transmission.remote.worker.TorrentCompletionWorker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,11 +29,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -94,6 +98,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var pollingJob: Job? = null
     private var lastPolledServerId: String? = null
+    private val _isForeground = MutableStateFlow(true)
+    private val fetchMutex = Mutex()
+
+    private data class PollingKey(
+        val server: ServerConfig?,
+        val intervalSeconds: Int,
+        val isForeground: Boolean
+    )
 
     private data class CoreConfig(
         val servers: List<ServerConfig>,
@@ -225,28 +237,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            coreConfigFlow.collect { core ->
-                val server = core.activeServer
-                if (server == null) {
-                    pollingJob?.cancel()
-                    lastPolledServerId = null
-                    _allTorrents.value = emptyList()
-                    _sessionSettings.value = null
-                    _isConnected.value = false
-                    _isInitialLoading.value = false
-                    _freeSpaceBytes.value = -1L
-                } else if (server.id != lastPolledServerId) {
-                    lastPolledServerId = server.id
-                    _selectedTorrentIds.value = emptySet()
-                    _selectedLabel.value = null
-                    _errorMessage.value = null
-                    _isInitialLoading.value = true
-                    startPolling(server, core.prefs.updateIntervalSeconds)
-                } else {
-                    startPolling(server, core.prefs.updateIntervalSeconds)
-                }
+            combine(coreConfigFlow, _isForeground) { core, fg ->
+                PollingKey(
+                    server = core.activeServer,
+                    intervalSeconds = core.prefs.updateIntervalSeconds,
+                    isForeground = fg
+                )
             }
+                .distinctUntilChanged()
+                .collect { key ->
+                    val server = key.server
+                    if (server == null) {
+                        pollingJob?.cancel()
+                        lastPolledServerId = null
+                        _allTorrents.value = emptyList()
+                        _sessionSettings.value = null
+                        _isConnected.value = false
+                        _isInitialLoading.value = false
+                        _freeSpaceBytes.value = -1L
+                        _errorMessage.value = null
+                    } else if (!key.isForeground) {
+                        pollingJob?.cancel()
+                    } else {
+                        val serverChanged = server.id != lastPolledServerId
+                        if (serverChanged) {
+                            lastPolledServerId = server.id
+                            _selectedTorrentIds.value = emptySet()
+                            _selectedLabel.value = null
+                            _errorMessage.value = null
+                            _isInitialLoading.value = true
+                        }
+                        startPolling(server, key.intervalSeconds)
+                    }
+                }
         }
+    }
+
+    fun onForegroundChanged(isForeground: Boolean) {
+        val wasForeground = _isForeground.value
+        if (isForeground && !wasForeground) {
+            rpc.evictIdleConnections()
+            _errorMessage.value = null
+        }
+        _isForeground.value = isForeground
     }
 
     private fun startPolling(server: ServerConfig, intervalSeconds: Int) {
@@ -272,7 +305,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         server: ServerConfig,
         userInitiated: Boolean,
         silent: Boolean = false
-    ) {
+    ) = fetchMutex.withLock {
         if (userInitiated) _isRefreshing.value = true
         try {
             val torrents = rpc.getTorrents(server, detailed = false)
@@ -302,6 +335,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             checkNewlyCompletedTorrents(server, torrents)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _isConnected.value = false
             _errorMessage.value = e.message ?: "无法连接到 Transmission"
@@ -352,12 +387,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun testConnection(server: ServerConfig): Result<SessionSettings> {
-        return runCatching {
+        return try {
             val session = rpc.getSession(server)
             logRepo.info("连接测试", "成功连接到 ${server.name} (Transmission ${session.version})")
-            session
-        }.onFailure { err ->
+            Result.success(session)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (err: Exception) {
             logRepo.error("连接测试", "连接 ${server.name} 失败: ${err.message}")
+            Result.failure(err)
         }
     }
 
@@ -537,6 +575,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 logRepo.info("添加种子", "成功添加: $title")
                 emitMessage("已添加: $title")
                 fetchAll(server, userInitiated = false)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 emitMessage("添加失败: ${e.message}")
             }
@@ -668,6 +708,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val list = rpc.getTorrents(server, ids = listOf(torrentId), detailed = true)
                 _detailTorrent.value = list.firstOrNull()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 emitMessage("加载详情失败: ${e.message}")
             } finally {
@@ -704,6 +746,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
             block()
             fetchAll(server, userInitiated = false, silent = true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logRepo.error("操作失败", "$actionName: ${e.message}")
             emitMessage("$actionName 失败: ${e.message}")

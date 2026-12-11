@@ -80,4 +80,52 @@ class TransmissionRpcClientTest {
         assertEquals("abc-session-123", secondReq.getHeader("X-Transmission-Session-Id"))
         assertEquals(true, firstReq.getHeader("Authorization")?.startsWith("Basic "))
     }
+
+    @Test
+    fun `handles null optional fields and socket reset followed by 409 handshake`() = runTest {
+        mockServer.enqueue(
+            MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AT_START)
+        )
+        mockServer.enqueue(
+            MockResponse()
+                .setResponseCode(409)
+                .addHeader("X-Transmission-Session-Id", "recovered-sid")
+        )
+        mockServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """
+                    {
+                      "result": "success",
+                      "arguments": {
+                        "torrents": [
+                          {
+                            "id": 9,
+                            "name": "Arch Linux",
+                            "status": 6,
+                            "percentDone": 1.0,
+                            "creator": null,
+                            "comment": null,
+                            "labels": null,
+                            "errorString": null
+                          }
+                        ]
+                      }
+                    }
+                    """.trimIndent()
+                )
+        )
+
+        val server = ServerConfig(
+            name = "Test2",
+            host = mockServer.hostName,
+            port = mockServer.port
+        )
+
+        val torrents = client.getTorrents(server)
+        assertEquals(1, torrents.size)
+        assertEquals("Arch Linux", torrents.first().name)
+        assertEquals(emptyList<String>(), torrents.first().labels)
+    }
 }

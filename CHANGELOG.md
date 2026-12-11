@@ -2,6 +2,17 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.3] - 2026-12-11
+
+### 问题修复与稳定性增强
+- **修复切后台再切回应用报错的问题**：
+  - `MainActivity` 与 `MainViewModel` 接入前后台生命周期感知（`onStart` / `onStop`）：应用退至后台时自动暂停轮询，避免系统冻结后台网络导致误报连接错误；切回前台时自动清理失效连接池（`evictIdleConnections`）并立即刷新恢复。
+  - 修复 `TransmissionRpcClient` 重试次数不足问题：将 `executeRpc` 重试次数从 2 次提升至 3 次，并在捕获网络异常时自动清理过期连接，避免「失效 Socket 断线 + 409 Session-Id 过期」叠加时直接报错。
+  - 修复协程 `CancellationException` 被 `catch (Exception)` 误捕获为连接错误并弹出红条提示的问题，以及修改主题/排序/保存目录时意外反复取消并重启轮询任务的问题。
+  - 为 `fetchAll` 添加 `Mutex` 串行保护，防止手动刷新与定时轮询并发竞态。
+  - JSON 解析启用 `coerceInputValues = true`，兼容部分 Transmission 服务端返回的 `null` 字段（如 `labels`、`creator`、`comment`）。
+- 补充单元测试覆盖「连接断开 + 409 Session 恢复」与 `null` 字段容错场景。
+
 ## [v1.0.2] - 2026-12-11
 
 ### 外观与图标
