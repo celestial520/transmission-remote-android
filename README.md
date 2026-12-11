@@ -34,3 +34,7 @@
 ## 本地构建
 
 使用 **Android Studio Ladybug (2024.2+)** 或更高版本打开本目录，等待 Gradle Sync 完成后即可直接运行或打包 APK；也可通过 GitHub Actions 自动测试、编译并发布 Release。
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。
