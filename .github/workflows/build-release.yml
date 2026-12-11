@@ -34,38 +34,56 @@ jobs:
       - name: Build Debug & Release APKs
         run: gradle assembleDebug assembleRelease --no-daemon
 
-      - name: Sign Release APK for direct install
+      - name: Sign Release APK
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -n 1)
-          KEYSTORE="$HOME/.android/debug.keystore"
-          if [ ! -f "$KEYSTORE" ]; then
-            mkdir -p "$HOME/.android"
-            keytool -genkey -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
           "$BUILD_TOOLS_DIR/zipalign" -f -p 4 \
             app/build/outputs/apk/release/app-release-unsigned.apk \
             app/build/outputs/apk/release/app-release-aligned.apk
-          "$BUILD_TOOLS_DIR/apksigner" sign \
-            --ks "$KEYSTORE" \
-            --ks-pass pass:android \
-            --key-pass pass:android \
-            --out app/build/outputs/apk/release/TransmissionRemote-release.apk \
-            app/build/outputs/apk/release/app-release-aligned.apk
+
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks /tmp/release.keystore \
+              --ks-key-alias "${SIGNING_KEY_ALIAS:-release}" \
+              --ks-pass "pass:${SIGNING_STORE_PASSWORD}" \
+              --key-pass "pass:${SIGNING_KEY_PASSWORD:-$SIGNING_STORE_PASSWORD}" \
+              --out app/build/outputs/apk/release/Transmission-release.apk \
+              app/build/outputs/apk/release/app-release-aligned.apk
+            rm -f /tmp/release.keystore
+          else
+            KEYSTORE="$HOME/.android/debug.keystore"
+            if [ ! -f "$KEYSTORE" ]; then
+              mkdir -p "$HOME/.android"
+              keytool -genkey -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$KEYSTORE" \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --out app/build/outputs/apk/release/Transmission-release.apk \
+              app/build/outputs/apk/release/app-release-aligned.apk
+          fi
 
       - name: Upload APK build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: transmission-remote-apks
+          name: transmission-apks
           path: |
             app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/TransmissionRemote-release.apk
+            app/build/outputs/apk/release/Transmission-release.apk
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: "Transmission Remote ${{ github.ref_name }}"
+          name: "Transmission ${{ github.ref_name }}"
           generate_release_notes: true
           files: |
-            app/build/outputs/apk/release/TransmissionRemote-release.apk
+            app/build/outputs/apk/release/Transmission-release.apk
             app/build/outputs/apk/debug/app-debug.apk

@@ -4,7 +4,7 @@
 
 ## 下载安装
 
-前往本仓库右侧的 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面下载最新构建的 APK（`TransmissionRemote-release.apk` 或 `app-debug.apk`）直接安装到 Android 8.0+ 设备。
+前往本仓库右侧的 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面下载最新构建的 APK（`Transmission-release.apk` 或 `app-debug.apk`）直接安装到 Android 8.0+ 设备。
 
 ## 核心功能
 

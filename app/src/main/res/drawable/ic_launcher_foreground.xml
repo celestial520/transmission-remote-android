@@ -3,37 +3,23 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle translucent backing plate (One UI layered frost style) -->
+    <!-- Charcoal-slate vertical stem + rounded download chevron (W01) -->
     <path
-        android:fillColor="#24FFFFFF"
-        android:pathData="M37,40h34c3.31,0 6,2.69 6,6v14c0,3.31 -2.69,6 -6,6H37c-3.31,0 -6,-2.69 -6,-6V46C31,42.69 33.69,40 37,40z" />
-
-    <!-- Bottom dock / metallic platform bar (semi-translucent frost white) -->
-    <path
-        android:pathData="M34,73L74,73"
-        android:strokeWidth="8.5"
-        android:strokeColor="#CCFFFFFF"
+        android:pathData="M54,40.7L54,70.2"
+        android:strokeWidth="6.9"
+        android:strokeColor="#FF26303C"
         android:strokeLineCap="round" />
-
-    <!-- Transmission T-handle top bar -->
     <path
-        android:pathData="M34,34L74,34"
-        android:strokeWidth="8.5"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round" />
-
-    <!-- Central plunger / download shaft -->
-    <path
-        android:pathData="M54,35L54,60"
-        android:strokeWidth="8.5"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round" />
-
-    <!-- Rounded download chevron -->
-    <path
-        android:pathData="M41,49L54,62L67,49"
-        android:strokeWidth="8.5"
-        android:strokeColor="#FFFFFFFF"
+        android:pathData="M41.0,58.1L54,71.1L67.0,58.1"
+        android:strokeWidth="6.9"
+        android:strokeColor="#FF26303C"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+
+    <!-- Transmission vibrant crimson-red horizontal T-bar (W01) -->
+    <path
+        android:pathData="M38.9,38.9L69.1,38.9"
+        android:strokeWidth="7.3"
+        android:strokeColor="#FFEB342E"
+        android:strokeLineCap="round" />
 </vector>

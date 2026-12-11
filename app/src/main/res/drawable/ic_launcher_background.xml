@@ -13,19 +13,12 @@
                 android:startY="0"
                 android:type="linear">
                 <item
-                    android:color="#FFFF5850"
+                    android:color="#FFFFFFFF"
                     android:offset="0.0" />
                 <item
-                    android:color="#FFD92E2E"
-                    android:offset="0.52" />
-                <item
-                    android:color="#FFB31919"
+                    android:color="#FFF7F8FB"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Soft subtle top highlight sheen for One UI depth -->
-    <path
-        android:fillColor="#18FFFFFF"
-        android:pathData="M54,54m-46,0a46,46 0,1 1,92 0a46,46 0,1 1,-92 0" />
 </vector>
