@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Transmission Remote</string>
+    <string name="notification_channel_completion_name">种子下载完成通知</string>
+    <string name="notification_channel_completion_desc">当连接的 Transmission 服务器中有种子下载完成时发出通知</string>
+</resources>
