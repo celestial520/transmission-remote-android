@@ -834,7 +834,7 @@ private fun EmptyServerPlaceholder(
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "欢迎使用 Transmission Remote",
+                text = "欢迎使用 Transmission",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold
             )

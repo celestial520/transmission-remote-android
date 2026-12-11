@@ -1,4 +1,4 @@
-# Transmission Remote Android
+# Transmission (Android)
 
 遵循 Google Material 3 / Jetpack Compose 标准开发的 Transmission 远程管理客户端（Kotlin + MVVM + Edge-to-Edge + Dynamic Color）。
 
