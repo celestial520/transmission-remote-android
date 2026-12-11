@@ -173,6 +173,62 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun exportBackup(): AppBackup {
+        val currentServers = servers.first()
+        val currentActive = activeServerId.first()
+        val currentPrefs = preferences.first()
+        return AppBackup(
+            version = 1,
+            appName = "Transmission",
+            exportedAtMillis = System.currentTimeMillis(),
+            servers = currentServers,
+            activeServerId = currentActive,
+            preferences = currentPrefs
+        )
+    }
+
+    suspend fun restoreBackup(backup: AppBackup, mergeServersOnly: Boolean) {
+        context.dataStore.edit { prefs ->
+            if (mergeServersOnly) {
+                val existing = prefs[KEY_SERVERS]?.let { raw ->
+                    runCatching { json.decodeFromString<List<ServerConfig>>(raw) }.getOrDefault(emptyList())
+                } ?: emptyList()
+                val existingKeys = existing.map { "${it.host.lowercase()}:${it.port}:${it.rpcPath}" }.toSet()
+                val toAdd = backup.servers.filter { server ->
+                    "${server.host.lowercase()}:${server.port}:${server.rpcPath}" !in existingKeys
+                }
+                val merged = existing + toAdd
+                prefs[KEY_SERVERS] = json.encodeToString(merged)
+                if (prefs[KEY_ACTIVE_SERVER_ID] == null && merged.isNotEmpty()) {
+                    prefs[KEY_ACTIVE_SERVER_ID] = backup.activeServerId ?: merged.first().id
+                }
+            } else {
+                prefs[KEY_SERVERS] = json.encodeToString(backup.servers)
+                val targetActive = backup.activeServerId?.takeIf { id ->
+                    backup.servers.any { it.id == id }
+                } ?: backup.servers.firstOrNull()?.id
+                if (targetActive != null) {
+                    prefs[KEY_ACTIVE_SERVER_ID] = targetActive
+                } else {
+                    prefs.remove(KEY_ACTIVE_SERVER_ID)
+                }
+
+                val p = backup.preferences
+                prefs[KEY_THEME_MODE] = p.themeMode.name
+                prefs[KEY_DYNAMIC_COLOR] = p.useDynamicColor
+                prefs[KEY_COLOR_PALETTE] = p.colorPalette.name
+                prefs[KEY_UPDATE_INTERVAL] = p.updateIntervalSeconds.coerceAtLeast(0)
+                prefs[KEY_NOTIFICATIONS] = p.notificationsEnabled
+                prefs[KEY_SHOW_ADD_FAB] = p.showAddFab
+                prefs[KEY_SORT_OPTION] = p.sortOption.name
+                prefs[KEY_SORT_ASCENDING] = p.sortAscending
+                prefs[KEY_START_ADDED] = p.startAddedTorrents
+                prefs[KEY_SHOW_ADD_DIALOG] = p.showAddOptionsDialog
+                prefs[KEY_SAVED_DIRS] = json.encodeToString(p.savedDirectories)
+            }
+        }
+    }
+
     companion object {
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")

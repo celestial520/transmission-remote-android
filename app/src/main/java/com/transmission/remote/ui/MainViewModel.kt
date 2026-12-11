@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.transmission.remote.AppContainer
 import com.transmission.remote.TransmissionApp
+import com.transmission.remote.core.data.AppBackup
+import com.transmission.remote.core.data.AppBackupCodec
 import com.transmission.remote.core.data.TorrentSorter
 import com.transmission.remote.core.model.AppColorPalette
 import com.transmission.remote.core.model.AppLogEntry
@@ -489,6 +491,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setShowAddOptionsDialog(show: Boolean) {
         viewModelScope.launch { prefsRepo.setShowAddOptionsDialog(show) }
+    }
+
+    suspend fun exportBackupJson(): String {
+        val backup = prefsRepo.exportBackup()
+        logRepo.info("备份", "已生成配置备份（包含 ${backup.servers.size} 个服务器）")
+        return AppBackupCodec.encode(backup)
+    }
+
+    fun parseBackupJson(raw: String): Result<AppBackup> = AppBackupCodec.decode(raw)
+
+    fun restoreBackup(backup: AppBackup, mergeServersOnly: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.restoreBackup(backup, mergeServersOnly)
+            if (!mergeServersOnly) {
+                TorrentCompletionWorker.scheduleOrCancel(
+                    getApplication(),
+                    backup.preferences.notificationsEnabled
+                )
+            }
+            val msg = if (mergeServersOnly) {
+                "已合并 ${backup.servers.size} 个服务器配置"
+            } else {
+                "已恢复 ${backup.servers.size} 个服务器及全部应用设置"
+            }
+            logRepo.info("恢复", msg)
+            emitMessage(msg)
+        }
     }
 
     fun toggleAltSpeed() {

@@ -26,6 +26,7 @@ data class ServerConfig(
     fun avatarLetter(): String = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "T"
 }
 
+@Serializable
 enum class ThemeMode(val label: String) {
     AUTO("自动模式"),
     LIGHT("白天模式"),
@@ -38,6 +39,7 @@ enum class ThemeMode(val label: String) {
     }
 }
 
+@Serializable
 enum class AppColorPalette(
     val label: String,
     val seedHex: Long
@@ -49,6 +51,7 @@ enum class AppColorPalette(
     AMBER_GOLD("琥珀金", 0xFFB86E00)
 }
 
+@Serializable
 enum class SortOption(val label: String) {
     QUEUE_ORDER("队列顺序"),
     ACTIVITY("Activity"),
@@ -234,6 +237,7 @@ data class AppLogEntry(
     val details: String? = null
 )
 
+@Serializable
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val useDynamicColor: Boolean = true,

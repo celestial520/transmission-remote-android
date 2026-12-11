@@ -47,6 +47,7 @@ jobs:
             app/build/outputs/apk/release/app-release-aligned.apk
 
           if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "Signed with persistent repository keystore"
             echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
             "$BUILD_TOOLS_DIR/apksigner" sign \
               --ks /tmp/release.keystore \
