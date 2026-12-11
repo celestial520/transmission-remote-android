@@ -1,0 +1,37 @@
+# 更新日志 (Changelog)
+
+本项目所有主要版本的变更记录均记录于此文件。
+
+## [v1.0.2] - 2026-12-11
+
+### 外观与图标
+- 采用 **W01 极简白底红灰方案** 重新制作自适应矢量图标（[ic_launcher_background.xml](app/src/main/res/drawable/ic_launcher_background.xml)、[ic_launcher_foreground.xml](app/src/main/res/drawable/ic_launcher_foreground.xml)）：纯净微渐变白底搭配亮红 `T` 横杆与深炭灰连体下载箭头，适配桌面圆角矩形（Squircle）及 Android 13+ 单色主题图标。
+
+### 构建与发布
+- 版本号升级至 `1.0.2`（`versionCode = 3`）。
+- 构建工作流（[build-release.yml](.github/workflows/build-release.yml)）新增固定签名密钥（GitHub Secrets：`SIGNING_KEYSTORE_BASE64` 等）支持，并统一正式版 APK 产物命名为 `Transmission-release.apk`。
+
+---
+
+## [v1.0.1] - 2026-12-11
+
+### 名称与图标调整
+- 将应用显示名称由 `Transmission Remote` 简化为 **`Transmission`**。
+- 首次改版仿 One UI / ColorOS 风格的圆角矩形自适应图标并支持单色主题层（`monochrome`）。
+- 完善 [README.md](README.md) 中的 Releases 下载说明。
+- 版本号升级至 `1.0.1`（`versionCode = 2`）。
+
+---
+
+## [v1.0.0] - 2026-12-11
+
+### 首次发布
+- 基于 **Kotlin + Jetpack Compose + Material 3** 构建的 Transmission Android 远程控制客户端，遵循 Google Edge-to-Edge、MVVM 与单向数据流规范。
+- **多服务器管理**：支持 HTTP/HTTPS、自签名证书信任、Basic Auth 认证、实时连接测试及侧边栏下拉切换。
+- **种子列表与 10 种排序**：支持队列顺序、`Activity`、添加日期、最后活动、名称、进度、大小、`State`、剩余时间、分享率（升降序切换）、状态过滤、实时搜索、长按多选批量操作及服务器可用空间显示。
+- **标签查看与管理**：支持侧边栏标签筛选、独立标签浏览器（查看各标签数量/体积/活动数与任务预览）以及种子详情标签编辑。
+- **默认保存目录选择**：同步 `download-dir`、查询各目录 `free-space` 剩余空间、管理常用保存目录并在添加或移动种子时下拉选择。
+- **限速设置**：顶栏一键切换备用限速（龟速模式），支持全局限速、备用限速计划时段及单种限速与优先级调节。
+- **运行日志**：记录 RPC 通信、连接与通知事件，支持按级别过滤、搜索、详情展开、复制、分享与清空。
+- **选项与主题**：支持更新间隔自定义、种子完成后台通知（WorkManager）、添加种子浮动按钮显示开关、自动模式 / 白天模式 / 夜间模式切换、Material You 动态取色与 5 套内置色板及流畅转场动画。
+- **开源与 CI/CD**：添加 MIT 开源协议（[LICENSE](LICENSE)）与 GitHub Actions 自动测试、打包、签名及 Release 发布工作流。

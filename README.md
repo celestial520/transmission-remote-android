@@ -35,6 +35,14 @@
 
 使用 **Android Studio Ladybug (2024.2+)** 或更高版本打开本目录，等待 Gradle Sync 完成后即可直接运行或打包 APK；也可通过 GitHub Actions 自动测试、编译并发布 Release。
 
+## 历史更新
+
+完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面：
+
+- **v1.0.2**：更换为 W01 纯白极简红灰 TR 自适应矢量图标；构建工作流支持固定签名密钥 Secrets，正式包更名为 `Transmission-release.apk`。
+- **v1.0.1**：应用名称简改为 `Transmission`；初版 One UI 风格图标改版并支持单色主题层。
+- **v1.0.0**：首次开源发布，包含 10 种排序、标签查看、默认保存目录选择、限速设置、运行日志、自动/白天/夜间模式与 Material You 动态配色。
+
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。
