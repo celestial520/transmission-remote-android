@@ -26,7 +26,7 @@ class UpdateCheckerTest {
               "tag_name": "v1.0.7",
               "name": "Transmission v1.0.7",
               "body": "新增关于页面与手动检查更新",
-              "html_url": "https://github.com/celestial520/transmission-remote-android/releases/tag/v1.0.7",
+              "html_url": "https://github.com/celestial520/transmission-android/releases/tag/v1.0.7",
               "assets": [
                 {
                   "name": "app-debug.apk",

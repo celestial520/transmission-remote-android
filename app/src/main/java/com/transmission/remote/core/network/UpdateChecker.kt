@@ -37,9 +37,9 @@ private data class GitHubAssetDto(
 )
 
 object UpdateChecker {
-    const val REPO_URL = "https://github.com/celestial520/transmission-remote-android"
+    const val REPO_URL = "https://github.com/celestial520/transmission-android"
     private const val LATEST_RELEASE_API =
-        "https://api.github.com/repos/celestial520/transmission-remote-android/releases/latest"
+        "https://api.github.com/repos/celestial520/transmission-android/releases/latest"
 
     private val json = Json {
         ignoreUnknownKeys = true

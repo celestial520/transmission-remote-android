@@ -4,7 +4,7 @@
 
 ## 下载安装
 
-前往本仓库右侧的 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面下载最新构建的 APK（`Transmission-release.apk` 或 `app-debug.apk`）直接安装到 Android 8.0+ 设备。
+前往本仓库右侧的 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面下载最新构建的 APK（`Transmission-release.apk` 或 `app-debug.apk`）直接安装到 Android 8.0+ 设备。
 
 ## 核心功能
 
@@ -37,8 +37,9 @@
 
 ## 历史更新
 
-完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面：
+完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面：
 
+- **v1.0.8**：仓库名称更新为 `transmission-android`，同步更新「关于」页面仓库地址与手动检查更新接口。
 - **v1.0.7**：在「选项」中新增 **关于** 页面，展示当前版本号与 **手动检查更新** 按钮（从 GitHub Releases 检查并支持直接下载安装包）。
 - **v1.0.6**：修复切出后台（含打开侧边栏返回桌面）再切回应用时因主线程关闭连接池及抽屉预测性返回导致的闪退，并新增崩溃堆栈自动捕获至运行日志。
 - **v1.0.5**：修复切换夜间模式闪退及列表重复 Key/ProGuard 等潜在崩溃问题；添加/移动种子时点击保存目录左侧文件夹图标可弹出文件夹选择器并查看剩余空间。
