@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Restore
@@ -75,6 +76,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.transmission.remote.BuildConfig
 import com.transmission.remote.core.data.AppBackup
 import com.transmission.remote.core.model.AppColorPalette
 import com.transmission.remote.core.model.ThemeMode
@@ -97,6 +99,7 @@ fun SettingsScreen(
     onOpenSpeedSettings: () -> Unit,
     onOpenAdvancedSettings: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -410,12 +413,18 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
 
-            // 5. Advanced ("高级")
+            // 5. Advanced ("高级") & About ("关于")
             ListItem(
                 headlineContent = { Text("高级") },
                 supportingContent = { Text("高级选项（端口、加密、做种率、队列、DHT/PEX）") },
                 leadingContent = { Icon(Icons.Rounded.Tune, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onOpenAdvancedSettings)
+            )
+            ListItem(
+                headlineContent = { Text("关于") },
+                supportingContent = { Text("当前版本 v${BuildConfig.VERSION_NAME} · 手动检查更新") },
+                leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onOpenAbout)
             )
             Spacer(modifier = Modifier.height(16.dp))
         }

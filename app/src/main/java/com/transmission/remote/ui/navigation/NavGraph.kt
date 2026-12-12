@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.transmission.remote.ui.MainViewModel
+import com.transmission.remote.ui.screens.AboutScreen
 import com.transmission.remote.ui.screens.AdvancedSettingsScreen
 import com.transmission.remote.ui.screens.DownloadDirSettingsScreen
 import com.transmission.remote.ui.screens.LabelsScreen
@@ -30,6 +31,7 @@ object Routes {
     const val ADVANCED = "advanced"
     const val LABELS = "labels"
     const val LOGS = "logs"
+    const val ABOUT = "about"
 
     fun detail(torrentId: Long) = "detail/$torrentId"
 }
@@ -84,6 +86,7 @@ fun TransmissionNavHost(viewModel: MainViewModel) {
                 onOpenSpeedSettings = { navController.navigate(Routes.SPEED) },
                 onOpenAdvancedSettings = { navController.navigate(Routes.ADVANCED) },
                 onOpenLogs = { navController.navigate(Routes.LOGS) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -141,6 +144,12 @@ fun TransmissionNavHost(viewModel: MainViewModel) {
                 logs = logs,
                 onExportText = { viewModel.logRepo.exportAsText() },
                 onClearLogs = { viewModel.logRepo.clear() },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.ABOUT) {
+            AboutScreen(
                 onBack = { navController.popBackStack() }
             )
         }

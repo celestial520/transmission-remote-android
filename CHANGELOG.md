@@ -2,6 +2,14 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.7] - 2026-12-12
+
+### 新增功能
+- **关于页面与手动检查更新**：
+  - 在「选项」底部新增 **关于** 入口（[AboutScreen.kt](app/src/main/java/com/transmission/remote/ui/screens/AboutScreen.kt)），展示应用名称、当前版本号（`BuildConfig.VERSION_NAME` / `VERSION_CODE`）、开源协议及 GitHub 仓库入口。
+  - 新增 **检查更新** 按钮（[UpdateChecker.kt](app/src/main/java/com/transmission/remote/core/network/UpdateChecker.kt)）：仅支持手动点击检查，不后台自动弹出或静默更新；发现新版本时展示更新日志、安装包体积，并提供一键下载 `Transmission-release.apk` 或打开 Release 页面。
+- 补充 [UpdateCheckerTest.kt](app/src/test/java/com/transmission/remote/core/network/UpdateCheckerTest.kt) 单元测试覆盖语义化版本比较与 Release JSON 解析。
+
 ## [v1.0.6] - 2026-12-12
 
 ### 闪退修复与诊断增强
