@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -233,9 +235,20 @@ fun TorrentDetailScreen(
     }
 
     if (showMoveDialog && torrent != null) {
+        val knownDirs = remember(uiState.preferences.savedDirectories, uiState.allTorrents, uiState.sessionSettings) {
+            (listOfNotNull(uiState.sessionSettings?.downloadDir) +
+                uiState.preferences.savedDirectories +
+                uiState.allTorrents.map { it.downloadDir })
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        }
         MoveLocationDialog(
             currentDir = torrent.downloadDir,
-            savedDirs = uiState.preferences.savedDirectories,
+            defaultDir = uiState.sessionSettings?.downloadDir.orEmpty(),
+            savedDirs = knownDirs,
+            onFetchFreeSpace = { dir -> viewModel.fetchFreeSpace(dir) },
+            onSavePresetDirectory = { dir -> viewModel.addPresetDirectory(dir) },
             onDismiss = { showMoveDialog = false },
             onConfirm = { newPath, moveData ->
                 showMoveDialog = false
@@ -595,7 +608,10 @@ private fun TrackersTab(torrent: Torrent) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(torrent.trackers, key = { "${it.id}_${it.announce}" }) { tracker ->
+        itemsIndexed(
+            items = torrent.trackers,
+            key = { idx, tracker -> "${idx}_${tracker.id}_${tracker.announce}" }
+        ) { _, tracker ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
@@ -645,7 +661,10 @@ private fun PeersTab(torrent: Torrent) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(torrent.peers, key = { "${it.address}:${it.port}" }) { peer ->
+        itemsIndexed(
+            items = torrent.peers,
+            key = { idx, peer -> "${idx}_${peer.address}:${peer.port}" }
+        ) { _, peer ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
@@ -690,12 +709,16 @@ private fun PeersTab(torrent: Torrent) {
 @Composable
 private fun MoveLocationDialog(
     currentDir: String,
+    defaultDir: String,
     savedDirs: List<String>,
+    onFetchFreeSpace: suspend (String) -> Long,
+    onSavePresetDirectory: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: (path: String, moveData: Boolean) -> Unit
 ) {
     var path by remember { mutableStateOf(currentDir) }
     var moveData by remember { mutableStateOf(true) }
+    var showFolderPicker by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -706,6 +729,15 @@ private fun MoveLocationDialog(
                     value = path,
                     onValueChange = { path = it },
                     label = { Text("新保存目录") },
+                    leadingIcon = {
+                        IconButton(onClick = { showFolderPicker = true }) {
+                            Icon(
+                                Icons.Rounded.FolderOpen,
+                                contentDescription = "选择文件夹",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -746,6 +778,21 @@ private fun MoveLocationDialog(
             TextButton(onClick = onDismiss) { Text("取消") }
         }
     )
+
+    if (showFolderPicker) {
+        DirectoryPickerDialog(
+            currentSelection = path,
+            defaultDir = defaultDir,
+            directories = savedDirs,
+            onFetchFreeSpace = onFetchFreeSpace,
+            onAddDirectory = onSavePresetDirectory,
+            onSelect = { selected ->
+                path = selected
+                showFolderPicker = false
+            },
+            onDismiss = { showFolderPicker = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

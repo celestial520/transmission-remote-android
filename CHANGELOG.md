@@ -2,6 +2,21 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.5] - 2026-12-12
+
+### Bug 修复与稳定性加固
+- **修复切换夜间模式闪退的问题**：
+  - `AndroidManifest.xml` 为 `MainActivity` 增加 `configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize"`，避免切换系统深色模式或旋转屏幕时重建 Activity 引发异常。
+  - 优化 `Theme.kt`：移除根组件上触发全树高并发重组的 `ColorScheme` 逐帧颜色动画，改为安全直切主题方案并保留局部平滑动效；为 Android 12+ `dynamicDarkColorScheme` / `dynamicLightColorScheme` 增加异常兜底（兼容定制 ROM 资源异常）；安全解包 `Activity` 窗口再设置状态栏/导航栏图标明暗；抽屉夜间模式图标切换改用轻量的 `Crossfade`。
+  - 完善 `proguard-rules.pro` 混淆规则，明确保留序列化模型、备份数据结构及 `WorkManager` 后台 Worker 类。
+- **消除其它潜在闪退点**：
+  - 修复种子详情页 `TrackersTab` 与 `PeersTab` 在服务端返回重复地址/ID 时 `LazyColumn` 重复 Key 崩溃问题；为主列表及目录管理列表补充去重保护。
+  - 限制添加本地 `.torrent` 文件读取上限（10 MB）并补充错误提示；为日志分享补充无可用分享应用的异常捕获。
+
+### 功能体验优化
+- **添加/移动种子保存目录支持点击文件夹图标选择**：
+  - 点击「保存目录」输入框左侧的文件夹图标，即可弹出 **服务器保存目录选择器**，展示服务端默认目录、常用预设目录以及当前已有种子使用的所有目录及其可用空间，并支持在弹窗内直接新增路径并选定。
+
 ## [v1.0.4] - 2026-12-12
 
 ### 新增功能与签名固定

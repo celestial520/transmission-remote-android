@@ -1,9 +1,9 @@
 package com.transmission.remote.ui.theme
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -198,58 +198,44 @@ fun TransmissionRemoteTheme(
         ThemeMode.DARK -> true
     }
 
-    val context = LocalContext.current
-    val targetScheme: ColorScheme = when {
-        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        else -> when (colorPalette) {
-            AppColorPalette.SLATE_TEAL -> if (darkTheme) SlateTealDark else SlateTealLight
-            AppColorPalette.AURORA_VIOLET -> if (darkTheme) AuroraVioletDark else AuroraVioletLight
-            AppColorPalette.CORAL_CRIMSON -> if (darkTheme) CoralCrimsonDark else CoralCrimsonLight
-            AppColorPalette.FOREST_GREEN -> if (darkTheme) ForestGreenDark else ForestGreenLight
-            AppColorPalette.AMBER_GOLD -> if (darkTheme) AmberGoldDark else AmberGoldLight
-        }
+    val fallbackScheme = when (colorPalette) {
+        AppColorPalette.SLATE_TEAL -> if (darkTheme) SlateTealDark else SlateTealLight
+        AppColorPalette.AURORA_VIOLET -> if (darkTheme) AuroraVioletDark else AuroraVioletLight
+        AppColorPalette.CORAL_CRIMSON -> if (darkTheme) CoralCrimsonDark else CoralCrimsonLight
+        AppColorPalette.FOREST_GREEN -> if (darkTheme) ForestGreenDark else ForestGreenLight
+        AppColorPalette.AMBER_GOLD -> if (darkTheme) AmberGoldDark else AmberGoldLight
     }
 
-    // Smooth color animation when switching between Light/Dark/Auto or color palettes
-    val animatedScheme = targetScheme.animated()
+    val context = LocalContext.current
+    val colorScheme: ColorScheme = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        runCatching {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }.getOrElse { fallbackScheme }
+    } else {
+        fallbackScheme
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            val insetsController = WindowCompat.getInsetsController(window, view)
-            insetsController.isAppearanceLightStatusBars = !darkTheme
-            insetsController.isAppearanceLightNavigationBars = !darkTheme
+            runCatching {
+                val window = view.context.findActivity()?.window ?: return@runCatching
+                val insetsController = WindowCompat.getInsetsController(window, view)
+                insetsController.isAppearanceLightStatusBars = !darkTheme
+                insetsController.isAppearanceLightNavigationBars = !darkTheme
+            }
         }
     }
 
     MaterialTheme(
-        colorScheme = animatedScheme,
+        colorScheme = colorScheme,
         typography = AppTypography,
         content = content
     )
 }
 
-@Composable
-private fun ColorScheme.animated(): ColorScheme {
-    val animSpec = tween<Color>(durationMillis = 320)
-    return copy(
-        primary = animateColorAsState(primary, animSpec, label = "primary").value,
-        onPrimary = animateColorAsState(onPrimary, animSpec, label = "onPrimary").value,
-        primaryContainer = animateColorAsState(primaryContainer, animSpec, label = "primaryContainer").value,
-        onPrimaryContainer = animateColorAsState(onPrimaryContainer, animSpec, label = "onPrimaryContainer").value,
-        secondary = animateColorAsState(secondary, animSpec, label = "secondary").value,
-        onSecondary = animateColorAsState(onSecondary, animSpec, label = "onSecondary").value,
-        secondaryContainer = animateColorAsState(secondaryContainer, animSpec, label = "secondaryContainer").value,
-        onSecondaryContainer = animateColorAsState(onSecondaryContainer, animSpec, label = "onSecondaryContainer").value,
-        tertiary = animateColorAsState(tertiary, animSpec, label = "tertiary").value,
-        background = animateColorAsState(background, animSpec, label = "background").value,
-        onBackground = animateColorAsState(onBackground, animSpec, label = "onBackground").value,
-        surface = animateColorAsState(surface, animSpec, label = "surface").value,
-        onSurface = animateColorAsState(onSurface, animSpec, label = "onSurface").value,
-        surfaceVariant = animateColorAsState(surfaceVariant, animSpec, label = "surfaceVariant").value,
-        onSurfaceVariant = animateColorAsState(onSurfaceVariant, animSpec, label = "onSurfaceVariant").value
-    )
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

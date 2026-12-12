@@ -39,6 +39,7 @@
 
 完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-remote-android/releases)** 页面：
 
+- **v1.0.5**：修复切换夜间模式闪退及列表重复 Key/ProGuard 等潜在崩溃问题；添加/移动种子时点击保存目录左侧文件夹图标可弹出文件夹选择器并查看剩余空间。
 - **v1.0.4**：新增所有服务器账号与设置的一键备份导出 / 导入恢复（支持 `.json` 文件与剪贴板），并启用永久固定签名以支持后续直接覆盖升级。
 - **v1.0.3**：修复登录/连接后切出后台再切回报错、协程取消误报、JSON `null` 字段容错及重连握手机制。
 - **v1.0.2**：更换为 W01 纯白极简红灰 TR 自适应矢量图标；构建工作流支持固定签名密钥 Secrets，正式包更名为 `Transmission-release.apk`。

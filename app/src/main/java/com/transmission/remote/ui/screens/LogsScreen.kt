@@ -104,10 +104,14 @@ fun LogsScreen(
                     IconButton(onClick = {
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "Transmission Remote 日志")
+                            putExtra(Intent.EXTRA_SUBJECT, "Transmission 日志")
                             putExtra(Intent.EXTRA_TEXT, onExportText())
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, "分享日志"))
+                        runCatching {
+                            context.startActivity(Intent.createChooser(sendIntent, "分享日志"))
+                        }.onFailure {
+                            scope.launch { snackbarHostState.showSnackbar("未找到可分享日志的应用") }
+                        }
                     }) {
                         Icon(Icons.Rounded.Share, contentDescription = "分享日志")
                     }

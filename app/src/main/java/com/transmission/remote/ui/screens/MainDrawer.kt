@@ -1,7 +1,7 @@
 package com.transmission.remote.ui.screens
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -9,7 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -426,11 +425,9 @@ fun MainDrawerContent(
             ) {
                 NavigationDrawerItem(
                     icon = {
-                        AnimatedContent(
+                        Crossfade(
                             targetState = themeMode,
-                            transitionSpec = {
-                                fadeIn(tween(200)) togetherWith fadeOut(tween(150))
-                            },
+                            animationSpec = tween(220),
                             label = "themeIcon"
                         ) { mode ->
                             Icon(

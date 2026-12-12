@@ -553,7 +553,7 @@ fun MainScreen(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     items(
-                                        items = uiState.filteredTorrents,
+                                        items = uiState.filteredTorrents.distinctBy { it.id },
                                         key = { it.id }
                                     ) { torrent ->
                                         TorrentCard(
@@ -590,14 +590,19 @@ fun MainScreen(
     }
 
     if (showAddSheet) {
+        val torrentDirs = remember(uiState.allTorrents) {
+            uiState.allTorrents.map { it.downloadDir.trim() }.filter { it.isNotEmpty() }.distinct()
+        }
         AddTorrentSheet(
             initialMagnet = uiState.pendingMagnetUri,
             defaultDownloadDir = uiState.sessionSettings?.downloadDir
                 ?: uiState.activeServer?.defaultDownloadDir.orEmpty(),
             savedDirectories = uiState.preferences.savedDirectories,
+            torrentDirectories = torrentDirs,
             existingLabels = uiState.labelSummaries.map { it.name },
             startImmediatelyDefault = uiState.preferences.startAddedTorrents,
             onFetchFreeSpace = { dir -> viewModel.fetchFreeSpace(dir) },
+            onSavePresetDirectory = { dir -> viewModel.addPresetDirectory(dir) },
             onDismiss = {
                 showAddSheet = false
                 viewModel.setPendingMagnetUri(null)

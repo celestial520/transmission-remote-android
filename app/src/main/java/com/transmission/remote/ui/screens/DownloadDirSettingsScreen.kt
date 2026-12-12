@@ -193,7 +193,7 @@ fun DownloadDirSettingsScreen(
                 }
             }
 
-            items(uiState.preferences.savedDirectories, key = { it }) { dir ->
+            items(uiState.preferences.savedDirectories.distinct(), key = { it }) { dir ->
                 val isCurrentDefault = dir == serverDefaultDir
                 val space = freeSpaceCache[dir] ?: -1L
                 Card(

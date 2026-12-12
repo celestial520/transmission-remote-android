@@ -13,24 +13,33 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +51,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,17 +60,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.transmission.remote.core.model.SessionSettings
 import com.transmission.remote.core.util.Formatters
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.math.roundToInt
@@ -71,9 +85,11 @@ fun AddTorrentSheet(
     initialMagnet: String?,
     defaultDownloadDir: String,
     savedDirectories: List<String>,
+    torrentDirectories: List<String> = emptyList(),
     existingLabels: List<String>,
     startImmediatelyDefault: Boolean,
     onFetchFreeSpace: suspend (String) -> Long,
+    onSavePresetDirectory: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onSubmit: (
         magnetOrUrl: String?,
@@ -91,15 +107,17 @@ fun AddTorrentSheet(
     var linkText by remember(initialMagnet) { mutableStateOf(initialMagnet.orEmpty()) }
     var selectedFileName by remember { mutableStateOf<String?>(null) }
     var selectedFileBase64 by remember { mutableStateOf<String?>(null) }
+    var fileError by remember { mutableStateOf<String?>(null) }
 
-    val allDirs = remember(defaultDownloadDir, savedDirectories) {
-        (listOf(defaultDownloadDir) + savedDirectories)
+    val allDirs = remember(defaultDownloadDir, savedDirectories, torrentDirectories) {
+        (listOf(defaultDownloadDir) + savedDirectories + torrentDirectories)
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .distinct()
     }
     var downloadDir by remember(defaultDownloadDir) { mutableStateOf(defaultDownloadDir) }
     var dirDropdownExpanded by remember { mutableStateOf(false) }
+    var showFolderPicker by remember { mutableStateOf(false) }
     var dirFreeSpace by remember { mutableStateOf(-1L) }
 
     var startImmediately by remember(startImmediatelyDefault) { mutableStateOf(startImmediatelyDefault) }
@@ -127,12 +145,16 @@ fun AddTorrentSheet(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
+            fileError = null
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
                     val bytes = stream.readBytes()
+                    require(bytes.size <= 10 * 1024 * 1024) { "种子文件过大（超过 10 MB）" }
                     selectedFileBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
                     selectedFileName = uri.lastPathSegment ?: "已选择种子文件"
-                }
+                } ?: error("无法打开所选文件")
+            }.onFailure { err ->
+                fileError = err.message ?: "读取文件失败"
             }
         }
     }
@@ -163,6 +185,7 @@ fun AddTorrentSheet(
                     if (it.isNotBlank()) {
                         selectedFileBase64 = null
                         selectedFileName = null
+                        fileError = null
                     }
                 },
                 label = { Text("磁力链接 (magnet:) 或种子 URL") },
@@ -201,7 +224,15 @@ fun AddTorrentSheet(
                 }
             }
 
-            // Save directory selector with dropdown + custom text + free space preview
+            fileError?.let { err ->
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            // Save directory selector: clickable left folder icon opens full DirectoryPickerDialog
             ExposedDropdownMenuBox(
                 expanded = dirDropdownExpanded && allDirs.isNotEmpty(),
                 onExpandedChange = { dirDropdownExpanded = !dirDropdownExpanded }
@@ -209,8 +240,19 @@ fun AddTorrentSheet(
                 OutlinedTextField(
                     value = downloadDir,
                     onValueChange = { downloadDir = it },
-                    label = { Text("保存目录") },
-                    leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
+                    label = { Text("保存目录（点击左侧图标选择文件夹）") },
+                    leadingIcon = {
+                        IconButton(onClick = {
+                            dirDropdownExpanded = false
+                            showFolderPicker = true
+                        }) {
+                            Icon(
+                                Icons.Rounded.FolderOpen,
+                                contentDescription = "选择文件夹",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
                     trailingIcon = {
                         if (allDirs.isNotEmpty()) {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = dirDropdownExpanded)
@@ -344,6 +386,166 @@ fun AddTorrentSheet(
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
+
+    if (showFolderPicker) {
+        DirectoryPickerDialog(
+            currentSelection = downloadDir,
+            defaultDir = defaultDownloadDir,
+            directories = allDirs,
+            onFetchFreeSpace = onFetchFreeSpace,
+            onAddDirectory = onSavePresetDirectory,
+            onSelect = { chosen ->
+                downloadDir = chosen
+                showFolderPicker = false
+            },
+            onDismiss = { showFolderPicker = false }
+        )
+    }
+}
+
+@Composable
+fun DirectoryPickerDialog(
+    currentSelection: String,
+    defaultDir: String,
+    directories: List<String>,
+    onFetchFreeSpace: suspend (String) -> Long,
+    onAddDirectory: (String) -> Unit,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var customDir by remember { mutableStateOf("") }
+    var extraDirs by remember { mutableStateOf<List<String>>(emptyList()) }
+    val freeSpaceMap = remember { mutableStateMapOf<String, Long>() }
+
+    val mergedDirs = remember(defaultDir, directories, extraDirs) {
+        (listOf(defaultDir) + extraDirs + directories)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
+
+    LaunchedEffect(mergedDirs) {
+        mergedDirs.forEach { dir ->
+            if (dir !in freeSpaceMap) {
+                freeSpaceMap[dir] = onFetchFreeSpace(dir)
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("选择服务器保存目录") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = customDir,
+                        onValueChange = { customDir = it },
+                        label = { Text("新增路径") },
+                        placeholder = { Text("/downloads/movies") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilledTonalIconButton(
+                        enabled = customDir.isNotBlank(),
+                        onClick = {
+                            val clean = customDir.trim()
+                            onAddDirectory(clean)
+                            extraDirs = listOf(clean) + extraDirs
+                            customDir = ""
+                            scope.launch {
+                                freeSpaceMap[clean] = onFetchFreeSpace(clean)
+                            }
+                        }
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = "添加目录")
+                    }
+                }
+
+                HorizontalDivider()
+
+                if (mergedDirs.isEmpty()) {
+                    Text(
+                        text = "暂无可选目录，请在上方输入服务器保存路径。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(mergedDirs, key = { it }) { dir ->
+                            val isSelected = dir == currentSelection.trim()
+                            val isDefault = dir == defaultDir.trim() && defaultDir.isNotBlank()
+                            val space = freeSpaceMap[dir] ?: -1L
+
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(dir) }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSelected) {
+                                            Icons.Rounded.CheckCircle
+                                        } else {
+                                            Icons.Rounded.FolderOpen
+                                        },
+                                        contentDescription = null,
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dir + if (isDefault) "（默认）" else "",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isSelected || isDefault) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (space >= 0) {
+                                                "可用空间: ${Formatters.formatFreeSpaceGb(space)}"
+                                            } else {
+                                                "点击选择此目录"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("关闭") }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
