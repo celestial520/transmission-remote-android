@@ -2,6 +2,14 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.9] - 2026-12-12
+
+### 新增功能
+- **应用内直接下载更新与进度条**：
+  - 新增流式下载器 [ApkDownloader.kt](app/src/main/java/com/transmission/remote/core/network/ApkDownloader.kt)，在「关于」页面点击「应用内下载」即可直接在 App 内下载最新 APK，实时展示进度条、百分比与已下载/总大小，并支持随时取消。
+  - 配置 `FileProvider`（[file_paths.xml](app/src/main/res/xml/file_paths.xml)）与 `REQUEST_INSTALL_PACKAGES` 权限适配（[AndroidManifest.xml](app/src/main/AndroidManifest.xml)），下载完成后自动调起系统安装器（并在首次需要时引导开启「安装未知应用」权限），同时保留「浏览器打开」备用选项。
+- 新增 [ApkDownloaderTest.kt](app/src/test/java/com/transmission/remote/core/network/ApkDownloaderTest.kt) 单元测试验证流式下载进度与文件完整性。
+
 ## [v1.0.8] - 2026-12-12
 
 ### 调整
