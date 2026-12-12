@@ -22,7 +22,9 @@ import com.transmission.remote.core.model.TorrentFilter
 import com.transmission.remote.worker.NotificationHelper
 import com.transmission.remote.worker.TorrentCompletionWorker
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,6 +103,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var pollingJob: Job? = null
     private var lastPolledServerId: String? = null
     private val _isForeground = MutableStateFlow(true)
+    @Volatile
+    private var wasInBackground = false
     private val fetchMutex = Mutex()
 
     private data class PollingKey(
@@ -269,7 +273,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _errorMessage.value = null
                             _isInitialLoading.value = true
                         }
-                        startPolling(server, key.intervalSeconds)
+                        val shouldEvict = wasInBackground
+                        wasInBackground = false
+                        startPolling(server, key.intervalSeconds, evictFirst = shouldEvict)
                     }
                 }
         }
@@ -277,16 +283,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onForegroundChanged(isForeground: Boolean) {
         val wasForeground = _isForeground.value
-        if (isForeground && !wasForeground) {
-            rpc.evictIdleConnections()
+        if (!isForeground) {
+            wasInBackground = true
+        } else if (!wasForeground) {
             _errorMessage.value = null
         }
         _isForeground.value = isForeground
     }
 
-    private fun startPolling(server: ServerConfig, intervalSeconds: Int) {
+    private fun startPolling(
+        server: ServerConfig,
+        intervalSeconds: Int,
+        evictFirst: Boolean = false
+    ) {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
+            if (evictFirst) {
+                withContext(Dispatchers.IO) {
+                    runCatching { rpc.evictIdleConnections() }
+                }
+            }
             fetchAll(server, userInitiated = false)
             if (intervalSeconds <= 0) return@launch
             while (isActive) {

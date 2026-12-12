@@ -2,6 +2,15 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.6] - 2026-12-12
+
+### 闪退修复与诊断增强
+- **修复打开侧边栏后返回桌面再打开应用闪退（`NetworkOnMainThreadException` 与抽屉返回生命周期冲突）**：
+  - 将 `MainViewModel.onForegroundChanged()` 切回前台时的 `rpc.evictIdleConnections()` 移至 `startPolling` 的 `Dispatchers.IO` 协程中执行，彻底消除主线程关闭 HTTPS/TCP Socket 导致的 `NetworkOnMainThreadException`。
+  - 移除 `AndroidManifest.xml` 中的 `enableOnBackInvokedCallback="true"`，在 `MainScreen` 增加安全 `BackHandler` 与抽屉开合协程异常保护，并将 `MainDrawer` 排序箭头动画合并为单一状态，避免 Android 14/15 预测性返回与 `ModalNavigationDrawer` 后台/前台切换冲突。
+- **新增闪退堆栈持久捕获**：
+  - 在 `TransmissionApp` 注册全局未捕获异常处理器，发生异常时自动落盘并在下次启动时导入到「运行日志」中，方便一键查看和导出堆栈。
+
 ## [v1.0.5] - 2026-12-12
 
 ### Bug 修复与稳定性加固

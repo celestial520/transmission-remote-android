@@ -356,13 +356,14 @@ fun MainDrawerContent(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
                 )
 
+                val dirRotation by animateFloatAsState(
+                    targetValue = if (sortAscending) 0f else 180f,
+                    animationSpec = AppMotion.standardSpring(),
+                    label = "sortDir"
+                )
+
                 SortOption.entries.forEach { option ->
                     val isSelected = option == sortOption
-                    val dirRotation by animateFloatAsState(
-                        targetValue = if (sortAscending) 0f else 180f,
-                        animationSpec = AppMotion.standardSpring(),
-                        label = "sortDir_${option.name}"
-                    )
                     NavigationDrawerItem(
                         label = {
                             Text(

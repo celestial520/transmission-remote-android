@@ -1,5 +1,6 @@
 package com.transmission.remote.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -141,6 +142,10 @@ fun MainScreen(
 
     val inSelectionMode = uiState.selectedTorrentIds.isNotEmpty()
 
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch { runCatching { drawerState.close() } }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -157,36 +162,36 @@ fun MainScreen(
                 selectedLabel = uiState.selectedLabel,
                 onSelectServer = { id ->
                     viewModel.selectServer(id)
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                 },
                 onManageServers = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                     onOpenServers()
                 },
                 onSelectSortOption = { viewModel.selectSortOption(it) },
                 onSelectLabel = { label ->
                     viewModel.selectLabel(label)
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                 },
                 onOpenLabelsScreen = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                     onOpenLabels()
                 },
                 onCycleThemeMode = { viewModel.cycleThemeMode() },
                 onOpenSpeedSettings = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                     onOpenSpeedSettings()
                 },
                 onOpenDirectorySettings = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                     onOpenDirectorySettings()
                 },
                 onOpenLogs = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                     onOpenLogs()
                 },
                 onOpenSettings = {
-                    scope.launch { drawerState.close() }
+                    scope.launch { runCatching { drawerState.close() } }
                     onOpenSettings()
                 }
             )
@@ -225,7 +230,7 @@ fun MainScreen(
                                 actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             navigationIcon = {
-                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                IconButton(onClick = { scope.launch { runCatching { drawerState.open() } } }) {
                                     Icon(Icons.Rounded.Menu, contentDescription = "打开侧边栏")
                                 }
                             },
